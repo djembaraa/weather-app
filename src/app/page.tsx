@@ -1,66 +1,94 @@
-import Image from "next/image";
+"use client";
+
+import { useState, FormEvent, ChangeEvent } from "react";
 import styles from "./page.module.css";
+import { useWeather } from "@/hooks/useWeather";
+
+import Navbar from "@/components/Navbar";
+import WeatherGrid from "@/components/WeatherGrid";
 
 export default function Home() {
+  const { weather, loading, error, fetchWeather } = useWeather();
+
+  const [cityInput, setCityInput] = useState<string>("");
+  const [isDarkMode, setIsDarkMode] = useState(false);
+
+  const getBackgroundClass = () => {
+    if (isDarkMode) return styles.darkMode;
+
+    if (!weather) return styles.heroBg;
+
+    const condition = weather.weather[0].main.toLowerCase();
+
+    if (condition.includes("clear")) return styles.clearBg;
+    if (condition.includes("cloud")) return styles.cloudBg;
+    if (
+      condition.includes("rain") ||
+      condition.includes("drizzle") ||
+      condition.includes("thunder")
+    )
+      return styles.rainBg;
+    if (condition.includes("snow")) return styles.rainBg
+
+    return styles.heroBg;
+  };
+
+  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (cityInput.trim()) {
+      fetchWeather(cityInput);
+    }
+  };
+
+  const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    setCityInput(e.target.value);
+  };
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>To get started, edit the page.tsx file.</h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <main className={`${styles.main} ${getBackgroundClass()}`}>
+      <Navbar
+        isDarkMode={isDarkMode}
+        toggleTheme={() => setIsDarkMode(!isDarkMode)}
+      />
+
+      <div className={styles.contentWrapper}>
+        <section className={styles.heroSection}>
+          <h1 className={styles.headline}>
+            {weather ? weather.name : "Forecast Intelligence."}
+          </h1>
+
+          <p className={styles.subheadline}>
+            {weather
+              ? `Current weather conditions in ${weather.sys.country}`
+              : "Experience hyper-local weather data with our immersive bento-grid interface. Designed for precision."}
           </p>
-        </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+
+          <form onSubmit={handleSubmit} className={styles.searchForm}>
+            <input
+              type="text"
+              placeholder="Search city (e.g. Jakarta, Tokyo)..."
+              value={cityInput}
+              onChange={handleInputChange}
+              className={styles.input}
             />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+            <button type="submit" className={styles.submitBtn}>
+              {loading ? "Scanning..." : "Explore"}
+            </button>
+          </form>
+
+          {error && <div className={styles.error}>{error}</div>}
+        </section>
+
+        {weather && !loading && (
+          <section className={styles.resultSection}>
+            <WeatherGrid data={weather} />
+          </section>
+        )}
+      </div>
+
+      <footer className={styles.footer}>
+        © 2025 Atmosphere Inc. Engineered with Next.js & TypeScript.
+      </footer>
+    </main>
   );
 }
